@@ -1,0 +1,87 @@
+name: Pull Request Checks
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  pr-validation:
+    name: PR Validation
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 🔍 Check PR title
+        run: |
+          PR_TITLE="${{ github.event.pull_request.title }}"
+          if [[ ! "$PR_TITLE" =~ ^(feat|fix|docs|style|refactor|perf|test|chore|ci)(\(.+\))?:\ .+ ]]; then
+            echo "❌ PR title must follow conventional commits format:"
+            echo "   feat: add new feature"
+            echo "   fix: resolve bug"
+            echo "   docs: update documentation"
+            exit 1
+          fi
+          echo "✅ PR title follows conventional commits format"
+
+      - name: 📝 Check PR description
+        run: |
+          PR_BODY="${{ github.event.pull_request.body }}"
+          if [ -z "$PR_BODY" ] || [ ${#PR_BODY} -lt 20 ]; then
+            echo "❌ PR description is too short. Please provide more details."
+            exit 1
+          fi
+          echo "✅ PR description provided"
+
+      - name: 🏷️ Check PR labels
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const labels = context.payload.pull_request.labels.map(l => l.name);
+            const requiredLabels = ['feature', 'bugfix', 'enhancement', 'documentation'];
+            const hasRequiredLabel = labels.some(label => 
+              requiredLabels.some(required => label.includes(required))
+            );
+            
+            if (!hasRequiredLabel && labels.length === 0) {
+              core.setFailed('Please add at least one label to this PR');
+            }
+
+      - name: 📊 Check changed files
+        run: |
+          CHANGED_FILES=$(git diff --name-only origin/${{ github.base_ref }}...HEAD | wc -l)
+          echo "Changed files: $CHANGED_FILES"
+          
+          if [ $CHANGED_FILES -gt 100 ]; then
+            echo "::warning::This PR changes $CHANGED_FILES files. Consider splitting into smaller PRs."
+          fi
+
+  security-check:
+    name: Security Check
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v4
+
+      - name: 🔐 Check for secrets
+        run: |
+          if grep -r -E "(api_key|apiKey|secret|password|token|sk_live_)" lib/ --exclude-dir=.git; then
+            echo "❌ Potential hardcoded secrets found!"
+            echo "Please remove hardcoded secrets and use environment variables"
+            exit 1
+          fi
+          echo "✅ No hardcoded secrets detected"
+
+      - name: 🔍 Check for TODOs
+        run: |
+          TODO_COUNT=$(grep -r "TODO" lib/ | wc -l)
+          echo "TODOs found: $TODO_COUNT"
+          
+          if [ $TODO_COUNT -gt 0 ]; then
+            echo "::warning::$TODO_COUNT TODO(s) found. Consider creating issues for them."
+            grep -r "TODO" lib/ || true
+          fi

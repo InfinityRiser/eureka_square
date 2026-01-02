@@ -1,0 +1,58 @@
+{
+    "dart.flutterSdkPath": "/Users/krishna/develop/flutter",
+    "dart.lineLength": 100,
+    "editor.formatOnSave": true,
+    "editor.formatOnType": true,
+    "editor.rulers": [
+        80,
+        100
+    ],
+    "editor.codeActionsOnSave": {
+        "source.fixAll": "explicit",
+        "source.organizeImports": "explicit"
+    },
+    "[dart]": {
+        "editor.defaultFormatter": "Dart-Code.dart-code",
+        "editor.formatOnSave": true,
+        "editor.selectionHighlight": false,
+        "editor.suggest.snippetsPreventQuickSuggestions": false,
+        "editor.suggestSelection": "first",
+        "editor.tabCompletion": "onlySnippets",
+        "editor.wordBasedSuggestions": "off"
+    },
+    "dart.debugExternalPackageLibraries": true,
+    "dart.debugSdkLibraries": false,
+    "dart.previewFlutterUiGuides": true,
+    "dart.previewFlutterUiGuidesCustomTracking": true,
+    "dart.openDevTools": "flutter",
+    "files.associations": {
+        "*.freezed.dart": "dart",
+        "*.g.dart": "dart",
+        "*.gr.dart": "dart"
+    },
+    "files.exclude": {
+        "**/.dart_tool": true,
+        "**/.git": true,
+        "**/.idea": true,
+        "**/.vscode": false,
+        "**/*.freezed.dart": false,
+        "**/*.g.dart": false,
+        "**/build": true
+    },
+    "search.exclude": {
+        "**/.dart_tool": true,
+        "**/*.freezed.dart": true,
+        "**/*.g.dart": true,
+        "**/build": true
+    },
+    "dart.analysisExcludedFolders": [
+        "${workspaceFolder}/.dart_tool",
+        "${workspaceFolder}/build"
+    ],
+    "files.watcherExclude": {
+        "**/.dart_tool/**": true,
+        "**/build/**": true,
+        "**/*.freezed.dart": true,
+        "**/*.g.dart": true
+    }
+}

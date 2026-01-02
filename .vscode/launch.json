@@ -1,0 +1,149 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "🚀 Development (Auto-select Device)",
+            "request": "launch",
+            "type": "dart",
+            "program": "lib/main.dart",
+            "args": [
+                "--dart-define=ENV=development"
+            ],
+            "flutterMode": "debug"
+        },
+        {
+            "name": "📱 iPhone (Physical)",
+            "request": "launch",
+            "type": "dart",
+            "program": "lib/main.dart",
+            "deviceId": "00008120-00020D8A0128C01E",
+            "args": [
+                "--dart-define=ENV=development"
+            ],
+            "flutterMode": "debug"
+        },
+        {
+            "name": "📱 iOS Simulator (iPhone 17 Pro Max)",
+            "request": "launch",
+            "type": "dart",
+            "program": "lib/main.dart",
+            "deviceId": "0CFAF9D0-078A-4458-9254-778DE2D655D6",
+            "args": [
+                "--dart-define=ENV=development"
+            ],
+            "flutterMode": "debug"
+        },
+        {
+            "name": "🤖 Android Emulator",
+            "request": "launch",
+            "type": "dart",
+            "program": "lib/main.dart",
+            "deviceId": "emulator-5554",
+            "args": [
+                "--dart-define=ENV=development"
+            ],
+            "flutterMode": "debug"
+        },
+        {
+            "name": "🌐 Chrome (Web)",
+            "request": "launch",
+            "type": "dart",
+            "program": "lib/main.dart",
+            "deviceId": "chrome",
+            "args": [
+                "--dart-define=ENV=development",
+                "--web-renderer=canvaskit"
+            ],
+            "flutterMode": "debug"
+        },
+        {
+            "name": "💻 macOS Desktop",
+            "request": "launch",
+            "type": "dart",
+            "program": "lib/main.dart",
+            "deviceId": "macos",
+            "args": [
+                "--dart-define=ENV=development"
+            ],
+            "flutterMode": "debug"
+        },
+        {
+            "name": "🧪 Staging - iOS Simulator",
+            "request": "launch",
+            "type": "dart",
+            "program": "lib/main.dart",
+            "deviceId": "0CFAF9D0-078A-4458-9254-778DE2D655D6",
+            "args": [
+                "--dart-define=ENV=staging"
+            ],
+            "flutterMode": "debug"
+        },
+        {
+            "name": "🧪 Staging - Android Emulator",
+            "request": "launch",
+            "type": "dart",
+            "program": "lib/main.dart",
+            "deviceId": "emulator-5554",
+            "args": [
+                "--dart-define=ENV=staging"
+            ],
+            "flutterMode": "debug"
+        },
+        {
+            "name": "🚀 Production - Physical iPhone",
+            "request": "launch",
+            "type": "dart",
+            "program": "lib/main.dart",
+            "deviceId": "00008120-00020D8A0128C01E",
+            "args": [
+                "--dart-define=ENV=production"
+            ],
+            "flutterMode": "release"
+        },
+        {
+            "name": "📊 Profile Mode - iOS",
+            "request": "launch",
+            "type": "dart",
+            "program": "lib/main.dart",
+            "deviceId": "0CFAF9D0-078A-4458-9254-778DE2D655D6",
+            "flutterMode": "profile"
+        },
+        {
+            "name": "📊 Profile Mode - Android",
+            "request": "launch",
+            "type": "dart",
+            "program": "lib/main.dart",
+            "deviceId": "emulator-5554",
+            "flutterMode": "profile"
+        },
+        {
+            "name": "🔥 Hot Restart - Current Device",
+            "request": "launch",
+            "type": "dart",
+            "program": "lib/main.dart",
+            "args": [
+                "--dart-define=ENV=development",
+                "--hot"
+            ],
+            "flutterMode": "debug"
+        }
+    ],
+    "compounds": [
+        {
+            "name": "🎯 Multi-Platform Test (iOS + Android)",
+            "configurations": [
+                "📱 iOS Simulator (iPhone 17 Pro Max)",
+                "🤖 Android Emulator"
+            ]
+        },
+        {
+            "name": "🌈 All Platforms",
+            "configurations": [
+                "📱 iOS Simulator (iPhone 17 Pro Max)",
+                "🤖 Android Emulator",
+                "🌐 Chrome (Web)",
+                "💻 macOS Desktop"
+            ]
+        }
+    ]
+}

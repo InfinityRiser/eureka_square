@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "349696575317",
+    "project_id": "eureka-square",
+    "storage_bucket": "eureka-square.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:349696575317:android:df89664ca84d8233cd51dc",
+        "android_client_info": {
+          "package_name": "com.infinityriser.eurekasquare"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD3IFwAJSXlpN1dabH8IxPO4qA2IKMNf5c"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,112 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Flutter: Clean",
+            "type": "shell",
+            "command": "flutter clean",
+            "problemMatcher": [],
+            "group": "build"
+        },
+        {
+            "label": "Flutter: Get Packages",
+            "type": "shell",
+            "command": "flutter pub get",
+            "problemMatcher": [],
+            "group": "build"
+        },
+        {
+            "label": "Flutter: Build Runner (Watch)",
+            "type": "shell",
+            "command": "flutter pub run build_runner watch --delete-conflicting-outputs",
+            "problemMatcher": [],
+            "isBackground": true,
+            "group": "build"
+        },
+        {
+            "label": "Flutter: Build Runner (Build Once)",
+            "type": "shell",
+            "command": "flutter pub run build_runner build --delete-conflicting-outputs",
+            "problemMatcher": [],
+            "group": "build"
+        },
+        {
+            "label": "Flutter: Analyze",
+            "type": "shell",
+            "command": "flutter analyze",
+            "problemMatcher": [],
+            "group": "test"
+        },
+        {
+            "label": "Flutter: Test",
+            "type": "shell",
+            "command": "flutter test",
+            "problemMatcher": [],
+            "group": "test"
+        },
+        {
+            "label": "Flutter: Test with Coverage",
+            "type": "shell",
+            "command": "flutter test --coverage",
+            "problemMatcher": [],
+            "group": "test"
+        },
+        {
+            "label": "Flutter: Format Code",
+            "type": "shell",
+            "command": "dart format .",
+            "problemMatcher": [],
+            "group": "build"
+        },
+        {
+            "label": "iOS: Pod Install",
+            "type": "shell",
+            "command": "cd ios && pod install && cd ..",
+            "problemMatcher": [],
+            "group": "build"
+        },
+        {
+            "label": "iOS: Clean Pods",
+            "type": "shell",
+            "command": "cd ios && rm -rf Pods Podfile.lock && pod install && cd ..",
+            "problemMatcher": [],
+            "group": "build"
+        },
+        {
+            "label": "Android: Clean Build",
+            "type": "shell",
+            "command": "cd android && ./gradlew clean && cd ..",
+            "problemMatcher": [],
+            "group": "build"
+        },
+        {
+            "label": "Launch iOS Simulator",
+            "type": "shell",
+            "command": "flutter emulators --launch apple_ios_simulator",
+            "problemMatcher": [],
+            "group": "none"
+        },
+        {
+            "label": "Launch Android Emulator",
+            "type": "shell",
+            "command": "flutter emulators --launch Medium_Phone_API_36.1",
+            "problemMatcher": [],
+            "group": "none"
+        },
+        {
+            "label": "🚀 Full Clean & Rebuild",
+            "dependsOrder": "sequence",
+            "dependsOn": [
+                "Flutter: Clean",
+                "iOS: Clean Pods",
+                "Flutter: Get Packages",
+                "Flutter: Build Runner (Build Once)"
+            ],
+            "problemMatcher": [],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            }
+        }
+    ]
+}
