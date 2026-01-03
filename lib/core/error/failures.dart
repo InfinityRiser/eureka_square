@@ -168,6 +168,16 @@ class UserNotFoundFailure extends Failure {
   });
 }
 
+/// Operation cancelled by user (e.g., dismissing a sign-in dialog)
+class CancelledFailure extends Failure {
+  const CancelledFailure({
+    super.message = 'Operation cancelled',
+    super.code = 'user-cancelled',
+    super.originalError,
+    super.stackTrace,
+  });
+}
+
 /// Extension to convert failures to user-friendly messages
 extension FailureExtension on Failure {
   String get userMessage {

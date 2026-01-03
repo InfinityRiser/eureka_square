@@ -31,10 +31,7 @@ abstract class AuthRepository {
   Future<Either<Failure, String>> refreshToken();
 
   /// Update user profile
-  Future<Either<Failure, User>> updateProfile({
-    String? displayName,
-    String? photoUrl,
-  });
+  Future<Either<Failure, User>> updateProfile({String? displayName, String? photoUrl});
 
   /// Change password
   Future<Either<Failure, void>> changePassword({
@@ -44,4 +41,22 @@ abstract class AuthRepository {
 
   /// Delete user account
   Future<Either<Failure, void>> deleteAccount();
+
+  /// Sign in with Google
+  Future<Either<Failure, User>> signInWithGoogle();
+
+  /// Sign in with Apple
+  Future<Either<Failure, User>> signInWithApple();
+
+  /// Sign in with social provider (generic)
+  Future<Either<Failure, User>> signInWithSocialProvider(SocialAuthParams params);
+
+  /// Link Google account to current user
+  Future<Either<Failure, User>> linkGoogleAccount();
+
+  /// Link Apple account to current user
+  Future<Either<Failure, User>> linkAppleAccount();
+
+  /// Unlink provider from account
+  Future<Either<Failure, void>> unlinkProvider(AuthProvider provider);
 }

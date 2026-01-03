@@ -12,7 +12,20 @@
           "package_name": "com.infinityriser.eurekasquare"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "349696575317-4hb130fi3nac7pv2c758rk996v7ndo97.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.infinityriser.eurekasquare",
+            "certificate_hash": "016a112d4578102bb41b6bcc763608943d5cee61"
+          }
+        },
+        {
+          "client_id": "349696575317-18bf9qo82880gnbfqu4t0l0lacn15ena.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyD3IFwAJSXlpN1dabH8IxPO4qA2IKMNf5c"
@@ -20,7 +33,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "349696575317-18bf9qo82880gnbfqu4t0l0lacn15ena.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "349696575317-up72vgrahb7bj95pl2avraraq8si7f5t.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.infinityriser.eurekasquare"
+              }
+            }
+          ]
         }
       }
     }

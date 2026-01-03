@@ -1,8 +1,11 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
+import '../../../../core/utils/google_sign_in_wrapper.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../../core/utils/snackbar_service.dart';
 
@@ -203,34 +206,95 @@ class FirebaseAuthService {
   // ═══════════════════════════════════════════════════════════
 
   /// Sign in with Google
-  /// TODO: Update for google_sign_in 7.x API
   /// Requires: OAuth client ID configuration in Firebase Console
+  /// iOS: GoogleService-Info.plist with REVERSED_CLIENT_ID
+  /// Android: google-services.json configuration
   Future<User?> signInWithGoogle() async {
-    // Temporarily disabled - needs google_sign_in 7.x API update
-    AppLogger.info('Google Sign-In temporarily disabled - coming soon!');
-    SnackBarService.showInfo('Google Sign-In coming soon! Use Email or Phone for now.');
-    return null;
-
-    /* TODO: Implement with correct v7.x API
     try {
-      final googleSignIn = GoogleSignIn.standard(scopes: ['email', 'profile']);
-      final GoogleSignInAccount? googleUser = await googleSignIn.signIn();
-      
-      if (googleUser == null) return null;
-      
-      final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
-      final credential = GoogleAuthProvider.credential(
-        accessToken: googleAuth.accessToken,
-        idToken: googleAuth.idToken,
-      );
-      
+      AppLogger.info('Starting Google Sign-In flow');
+
+      // Use simple wrapper
+      final GoogleSignInAccount? googleUser = await GoogleSignInWrapper.signIn();
+
+      // User cancelled the sign-in
+      if (googleUser == null) {
+        AppLogger.info('Google Sign-In cancelled by user');
+        SnackBarService.showInfo('Sign-in cancelled');
+        return null;
+      }
+
+      AppLogger.info('Google user obtained: ${googleUser.email}');
+
+      // Obtain the auth details - in 7.x only idToken is available
+      final GoogleSignInAuthentication googleAuth = googleUser.authentication;
+      final idToken = googleAuth.idToken;
+
+      if (idToken == null) {
+        throw Exception('Failed to obtain Google ID token');
+      }
+
+      // Create Firebase credential - idToken is sufficient for Google Sign-In
+      final credential = GoogleAuthProvider.credential(idToken: idToken);
+
+      // Sign in to Firebase with the Google credential
       final userCredential = await _firebaseAuth.signInWithCredential(credential);
+
+      AppLogger.info('Google Sign-In successful: ${userCredential.user?.email}');
+      SnackBarService.showSuccess('Signed in with Google!');
+
       return userCredential.user;
+    } on FirebaseAuthException catch (e) {
+      AppLogger.error('Google sign-in Firebase error', error: e);
+      _handleAuthException(e);
+      rethrow;
     } catch (e) {
       AppLogger.error('Google sign-in error', error: e);
+      SnackBarService.showError('Google sign-in failed');
       rethrow;
     }
-    */
+  }
+
+  /// Link Google account to existing user
+  Future<User?> linkGoogleAccount() async {
+    try {
+      if (currentUser == null) {
+        throw Exception('No user is currently signed in');
+      }
+
+      AppLogger.info('Linking Google account to existing user');
+
+      final GoogleSignInAccount? googleUser = await GoogleSignInWrapper.signIn();
+
+      if (googleUser == null) {
+        AppLogger.info('Google account linking cancelled');
+        return null;
+      }
+
+      // In 7.x only idToken is available
+      final GoogleSignInAuthentication googleAuth = googleUser.authentication;
+      final idToken = googleAuth.idToken;
+
+      if (idToken == null) {
+        throw Exception('Failed to obtain Google ID token');
+      }
+
+      final credential = GoogleAuthProvider.credential(idToken: idToken);
+
+      final userCredential = await currentUser!.linkWithCredential(credential);
+
+      AppLogger.info('Google account linked successfully');
+      SnackBarService.showSuccess('Google account linked!');
+
+      return userCredential.user;
+    } on FirebaseAuthException catch (e) {
+      AppLogger.error('Link Google account error', error: e);
+      _handleAuthException(e);
+      rethrow;
+    } catch (e) {
+      AppLogger.error('Link Google account error', error: e);
+      SnackBarService.showError('Failed to link Google account');
+      rethrow;
+    }
   }
 
   // ═══════════════════════════════════════════════════════════
@@ -238,32 +302,150 @@ class FirebaseAuthService {
   // ═══════════════════════════════════════════════════════════
 
   /// Sign in with Apple
-  /// TODO: Configure Apple Developer credentials
-  /// Requires: Apple Developer account setup
+  /// Requires: Apple Developer account setup and Sign In with Apple capability enabled
+  /// iOS: Capability "Sign In with Apple" in Xcode
+  /// Android: Service ID configuration in Apple Developer Portal
   Future<User?> signInWithApple() async {
-    // Temporarily disabled - needs Apple Developer configuration
-    AppLogger.info('Apple Sign-In temporarily disabled - coming soon!');
-    SnackBarService.showInfo('Apple Sign-In coming soon! Use Email or Phone for now.');
-    return null;
-
-    /* TODO: Configure Apple Sign-In properly
     try {
+      AppLogger.info('Starting Apple Sign-In flow');
+
+      // Check if platform supports Apple Sign-In
+      if (!await SignInWithApple.isAvailable()) {
+        SnackBarService.showError('Apple Sign-In is not available on this device');
+        return null;
+      }
+
+      // Trigger the sign-in flow
       final appleCredential = await SignInWithApple.getAppleIDCredential(
         scopes: [AppleIDAuthorizationScopes.email, AppleIDAuthorizationScopes.fullName],
+        webAuthenticationOptions: WebAuthenticationOptions(
+          clientId: 'com.example.eureka-square', // TODO: Replace with your service ID
+          redirectUri: Uri.parse('https://eureka-square.firebaseapp.com/__/auth/handler'),
+        ),
       );
-      
+
+      AppLogger.info('Apple credential obtained');
+
+      // Create OAuth credential for Firebase
       final oauthCredential = OAuthProvider('apple.com').credential(
         idToken: appleCredential.identityToken,
         accessToken: appleCredential.authorizationCode,
       );
-      
+
+      // Sign in to Firebase
       final userCredential = await _firebaseAuth.signInWithCredential(oauthCredential);
-      return userCredential.user;
+
+      // Update display name if provided by Apple
+      if (appleCredential.givenName != null || appleCredential.familyName != null) {
+        final displayName = [
+          appleCredential.givenName,
+          appleCredential.familyName,
+        ].where((name) => name != null).join(' ');
+
+        if (displayName.isNotEmpty) {
+          await userCredential.user?.updateDisplayName(displayName);
+          await userCredential.user?.reload();
+        }
+      }
+
+      AppLogger.info('Apple Sign-In successful: ${userCredential.user?.email ?? "No email"}');
+      SnackBarService.showSuccess('Signed in with Apple!');
+
+      return _firebaseAuth.currentUser;
+    } on SignInWithAppleAuthorizationException catch (e) {
+      AppLogger.error('Apple Sign-In authorization error', error: e);
+
+      if (e.code == AuthorizationErrorCode.canceled) {
+        SnackBarService.showInfo('Sign-in cancelled');
+      } else if (e.code == AuthorizationErrorCode.failed) {
+        SnackBarService.showError('Apple Sign-In failed');
+      } else if (e.code == AuthorizationErrorCode.invalidResponse) {
+        SnackBarService.showError('Invalid response from Apple');
+      } else {
+        SnackBarService.showError('Apple Sign-In error: ${e.message}');
+      }
+
+      return null;
+    } on FirebaseAuthException catch (e) {
+      AppLogger.error('Apple sign-in Firebase error', error: e);
+      _handleAuthException(e);
+      rethrow;
     } catch (e) {
       AppLogger.error('Apple sign-in error', error: e);
+      SnackBarService.showError('Apple sign-in failed: ${e.toString()}');
       rethrow;
     }
-    */
+  }
+
+  /// Link Apple account to existing user
+  Future<User?> linkAppleAccount() async {
+    try {
+      if (currentUser == null) {
+        throw Exception('No user is currently signed in');
+      }
+
+      AppLogger.info('Linking Apple account to existing user');
+
+      if (!await SignInWithApple.isAvailable()) {
+        SnackBarService.showError('Apple Sign-In is not available on this device');
+        return null;
+      }
+
+      final appleCredential = await SignInWithApple.getAppleIDCredential(
+        scopes: [AppleIDAuthorizationScopes.email, AppleIDAuthorizationScopes.fullName],
+        webAuthenticationOptions: WebAuthenticationOptions(
+          clientId: 'com.example.eureka-square', // TODO: Replace with your service ID
+          redirectUri: Uri.parse('https://eureka-square.firebaseapp.com/__/auth/handler'),
+        ),
+      );
+
+      final oauthCredential = OAuthProvider('apple.com').credential(
+        idToken: appleCredential.identityToken,
+        accessToken: appleCredential.authorizationCode,
+      );
+
+      final userCredential = await currentUser!.linkWithCredential(oauthCredential);
+
+      AppLogger.info('Apple account linked successfully');
+      SnackBarService.showSuccess('Apple account linked!');
+
+      return userCredential.user;
+    } on SignInWithAppleAuthorizationException catch (e) {
+      AppLogger.error('Link Apple account authorization error', error: e);
+
+      if (e.code == AuthorizationErrorCode.canceled) {
+        SnackBarService.showInfo('Linking cancelled');
+      } else {
+        SnackBarService.showError('Failed to link Apple account');
+      }
+
+      return null;
+    } on FirebaseAuthException catch (e) {
+      AppLogger.error('Link Apple account error', error: e);
+      _handleAuthException(e);
+      rethrow;
+    } catch (e) {
+      AppLogger.error('Link Apple account error', error: e);
+      SnackBarService.showError('Failed to link Apple account');
+      rethrow;
+    }
+  }
+
+  /// Unlink a provider from the current user
+  Future<void> unlinkProvider(String providerId) async {
+    try {
+      if (currentUser == null) {
+        throw Exception('No user is currently signed in');
+      }
+
+      await currentUser!.unlink(providerId);
+      AppLogger.info('Provider unlinked: $providerId');
+      SnackBarService.showSuccess('Account unlinked successfully');
+    } on FirebaseAuthException catch (e) {
+      AppLogger.error('Unlink provider error', error: e);
+      _handleAuthException(e);
+      rethrow;
+    }
   }
 
   // ═══════════════════════════════════════════════════════════

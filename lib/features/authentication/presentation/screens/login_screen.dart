@@ -52,7 +52,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
       if (user != null && mounted) {
         SnackBarService.showSuccess('Welcome back!');
-        context.pushReplacement('/');
+        context.go('/home');
       }
     } catch (e) {
       if (mounted) {
@@ -70,7 +70,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _handleGoogleSignIn() async {
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
 
     final authService = ref.read(firebaseAuthServiceProvider);
 
@@ -78,18 +81,33 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       final user = await authService.signInWithGoogle();
 
       if (user != null && mounted) {
-        SnackBarService.showSuccess('Welcome!');
-        context.pushReplacement('/');
+        // Successful sign-in
+        SnackBarService.showSuccess('Welcome back, ${user.displayName ?? user.email}!');
+        // Small delay to show the success message
+        await Future.delayed(const Duration(milliseconds: 500));
+        if (mounted) {
+          context.go('/home');
+        }
+      } else if (mounted) {
+        // User cancelled - don't show error, just reset state
+        setState(() => _isLoading = false);
       }
     } catch (e) {
-      // Error handled in service
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
+      // Actual error occurred
+      if (mounted) {
+        setState(() {
+          _errorMessage = 'Google Sign-In failed. Please try again.';
+          _isLoading = false;
+        });
+      }
     }
   }
 
   Future<void> _handleAppleSignIn() async {
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
 
     final authService = ref.read(firebaseAuthServiceProvider);
 
@@ -97,13 +115,25 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       final user = await authService.signInWithApple();
 
       if (user != null && mounted) {
-        SnackBarService.showSuccess('Welcome!');
-        context.pushReplacement('/');
+        // Successful sign-in
+        SnackBarService.showSuccess('Welcome back, ${user.displayName ?? user.email}!');
+        // Small delay to show the success message
+        await Future.delayed(const Duration(milliseconds: 500));
+        if (mounted) {
+          context.go('/home');
+        }
+      } else if (mounted) {
+        // User cancelled - don't show error, just reset state
+        setState(() => _isLoading = false);
       }
     } catch (e) {
-      // Error handled in service
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
+      // Actual error occurred
+      if (mounted) {
+        setState(() {
+          _errorMessage = 'Apple Sign-In failed. Please try again.';
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -242,7 +272,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           child: _SocialLoginButton(
                             icon: Icons.g_mobiledata,
                             label: 'Google',
-                            onPressed: _isLoading ? null : () {},
+                            onPressed: _isLoading ? null : _handleGoogleSignIn,
                           ),
                         ),
                         const SizedBox(width: 16),
@@ -250,7 +280,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           child: _SocialLoginButton(
                             icon: Icons.apple,
                             label: 'Apple',
-                            onPressed: _isLoading ? null : () {},
+                            onPressed: _isLoading ? null : _handleAppleSignIn,
                           ),
                         ),
                       ],

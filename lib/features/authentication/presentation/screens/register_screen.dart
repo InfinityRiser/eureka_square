@@ -73,7 +73,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         SnackBarService.showSuccess(
           'Account created successfully! Welcome ${_nameController.text.trim()}!',
         );
-        context.pushReplacement('/');
+        context.go('/home');
       }
     } catch (e) {
       if (mounted) {

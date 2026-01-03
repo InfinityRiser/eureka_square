@@ -259,6 +259,159 @@ class AuthRepositoryImpl implements AuthRepository {
       return Left(UnknownFailure(message: e.toString()));
     }
   }
+
+  // ═══════════════════════════════════════════════════════════
+  // SOCIAL AUTHENTICATION
+  // ═══════════════════════════════════════════════════════════
+
+  @override
+  Future<Either<Failure, User>> signInWithGoogle() async {
+    if (!await _networkInfo.isConnected) {
+      return const Left(NetworkFailure(message: 'No internet connection'));
+    }
+
+    try {
+      final result = await _remoteDataSource.signInWithGoogle();
+
+      if (result == null) {
+        return const Left(CancelledFailure(message: 'Sign-in cancelled by user'));
+      }
+
+      // Save tokens
+      await _secureStorage.saveAccessToken(result.accessToken);
+      if (result.refreshToken != null) {
+        await _secureStorage.saveRefreshToken(result.refreshToken!);
+      }
+
+      // Cache user locally
+      await _localDataSource.cacheUser(result.user);
+
+      return Right(result.user);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(message: e.message, code: e.statusCode.toString()));
+    } on NetworkException {
+      return const Left(NetworkFailure());
+    } catch (e) {
+      return Left(AuthenticationFailure(message: 'Google sign-in failed: ${e.toString()}'));
+    }
+  }
+
+  @override
+  Future<Either<Failure, User>> signInWithApple() async {
+    if (!await _networkInfo.isConnected) {
+      return const Left(NetworkFailure(message: 'No internet connection'));
+    }
+
+    try {
+      final result = await _remoteDataSource.signInWithApple();
+
+      if (result == null) {
+        return const Left(CancelledFailure(message: 'Sign-in cancelled by user'));
+      }
+
+      // Save tokens
+      await _secureStorage.saveAccessToken(result.accessToken);
+      if (result.refreshToken != null) {
+        await _secureStorage.saveRefreshToken(result.refreshToken!);
+      }
+
+      // Cache user locally
+      await _localDataSource.cacheUser(result.user);
+
+      return Right(result.user);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(message: e.message, code: e.statusCode.toString()));
+    } on NetworkException {
+      return const Left(NetworkFailure());
+    } catch (e) {
+      return Left(AuthenticationFailure(message: 'Apple sign-in failed: ${e.toString()}'));
+    }
+  }
+
+  @override
+  Future<Either<Failure, User>> signInWithSocialProvider(SocialAuthParams params) async {
+    // Generic social provider sign-in
+    // Can be extended to support more providers in the future
+    switch (params.provider) {
+      case AuthProvider.google:
+        return signInWithGoogle();
+      case AuthProvider.apple:
+        return signInWithApple();
+      default:
+        return Left(ValidationFailure(message: 'Unsupported provider: ${params.provider}'));
+    }
+  }
+
+  @override
+  Future<Either<Failure, User>> linkGoogleAccount() async {
+    if (!await _networkInfo.isConnected) {
+      return const Left(NetworkFailure(message: 'No internet connection'));
+    }
+
+    try {
+      final result = await _remoteDataSource.linkGoogleAccount();
+
+      if (result == null) {
+        return const Left(CancelledFailure(message: 'Account linking cancelled'));
+      }
+
+      // Update cached user
+      await _localDataSource.cacheUser(result.user);
+
+      return Right(result.user);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(message: e.message, code: e.statusCode.toString()));
+    } catch (e) {
+      return Left(AuthenticationFailure(message: 'Failed to link Google account: ${e.toString()}'));
+    }
+  }
+
+  @override
+  Future<Either<Failure, User>> linkAppleAccount() async {
+    if (!await _networkInfo.isConnected) {
+      return const Left(NetworkFailure(message: 'No internet connection'));
+    }
+
+    try {
+      final result = await _remoteDataSource.linkAppleAccount();
+
+      if (result == null) {
+        return const Left(CancelledFailure(message: 'Account linking cancelled'));
+      }
+
+      // Update cached user
+      await _localDataSource.cacheUser(result.user);
+
+      return Right(result.user);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(message: e.message, code: e.statusCode.toString()));
+    } catch (e) {
+      return Left(AuthenticationFailure(message: 'Failed to link Apple account: ${e.toString()}'));
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> unlinkProvider(AuthProvider provider) async {
+    if (!await _networkInfo.isConnected) {
+      return const Left(NetworkFailure(message: 'No internet connection'));
+    }
+
+    try {
+      await _remoteDataSource.unlinkProvider(provider);
+
+      // Refresh cached user
+      final currentUser = await _localDataSource.getCachedUser();
+      if (currentUser != null) {
+        await _localDataSource.cacheUser(currentUser);
+      }
+
+      return const Right(null);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(message: e.message, code: e.statusCode.toString()));
+    } catch (e) {
+      return Left(AuthenticationFailure(message: 'Failed to unlink provider: ${e.toString()}'));
+    }
+  }
 }
 
 /// Server exception for API errors

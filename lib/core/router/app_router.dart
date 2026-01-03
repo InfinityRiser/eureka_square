@@ -4,10 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../features/authentication/data/services/phone_auth_state.dart';
 import '../../features/authentication/presentation/screens/forgot_password_screen.dart';
 import '../../features/authentication/presentation/screens/login_screen.dart';
-import '../../features/authentication/presentation/screens/register_screen.dart';
 import '../../features/authentication/presentation/screens/phone_auth_screen.dart';
+import '../../features/authentication/presentation/screens/register_screen.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/home/presentation/screens/profile_screen.dart';
 import '../../features/home/presentation/screens/settings_screen.dart';
@@ -44,12 +45,44 @@ GoRouter appRouter(Ref ref) {
       final user = FirebaseAuth.instance.currentUser;
       final isLoggingIn = state.matchedLocation.startsWith('/auth');
       final isSplash = state.matchedLocation == '/';
+      final isFirebaseLink =
+          state.matchedLocation == '/link' || state.matchedLocation.startsWith('/link?');
 
       debugPrint('🔍 Router redirect: ${state.matchedLocation}');
       debugPrint('🔍 Current user: ${user?.email ?? "null"}');
 
       // Skip redirect on splash
       if (isSplash) return null;
+
+      // Handle Firebase link by redirecting to phone auth WITH state
+      if (isFirebaseLink) {
+        debugPrint('🔗 Firebase link detected, redirecting to phone auth with state');
+        final globalState = PhoneAuthState.instance;
+        debugPrint(
+          '📦 Global state: otpSent=${globalState.otpSent}, phone=${globalState.phoneNumber}',
+        );
+
+        if (globalState.otpSent && globalState.phoneNumber != null) {
+          // Build URL with query parameters
+          final uri = Uri(
+            path: '/auth/phone',
+            queryParameters: {
+              'phone': globalState.phoneNumber!,
+              'vid': globalState.verificationId ?? '',
+              'otp': 'true',
+            },
+          );
+          debugPrint('🎯 Redirecting to: ${uri.toString()}');
+          // Clear global state
+          Future.delayed(const Duration(milliseconds: 100), () {
+            PhoneAuthState.instance.clear();
+          });
+          return uri.toString();
+        } else {
+          debugPrint('⚠️  No global state, redirecting to phone auth without params');
+          return AppRoutes.authPhone;
+        }
+      }
 
       // Not authenticated and not on auth page -> redirect to login
       if (user == null && !isLoggingIn) {
@@ -92,8 +125,22 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: AppRoutes.authPhone,
         name: 'phone-auth',
-        builder: (context, state) => const PhoneAuthScreen(),
+        builder: (context, state) {
+          // Extract query parameters for state restoration
+          final phoneNumber = state.uri.queryParameters['phone'];
+          final verificationId = state.uri.queryParameters['vid'];
+          final otpSent = state.uri.queryParameters['otp'] == 'true';
+
+          return PhoneAuthScreen(
+            initialPhone: phoneNumber,
+            initialVerificationId: verificationId,
+            initialOtpSent: otpSent,
+          );
+        },
       ),
+
+      // Firebase reCAPTCHA redirect - handled by router redirect logic above
+      GoRoute(path: '/link', name: 'link', builder: (context, state) => const SizedBox.shrink()),
 
       // Main app routes
       GoRoute(path: AppRoutes.home, name: 'home', builder: (context, state) => const HomeScreen()),
@@ -288,6 +335,67 @@ class ErrorScreen extends StatelessWidget {
               onPressed: () => context.go(AppRoutes.home),
               child: const Text('Go Home'),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Firebase Link Handler V2 - Uses query parameters for state preservation
+/// This handles the /link redirect that Firebase Phone Auth uses
+class _FirebaseLinkHandlerV2 extends StatefulWidget {
+  const _FirebaseLinkHandlerV2();
+
+  @override
+  State<_FirebaseLinkHandlerV2> createState() => _FirebaseLinkHandlerV2State();
+}
+
+class _FirebaseLinkHandlerV2State extends State<_FirebaseLinkHandlerV2> {
+  @override
+  void initState() {
+    super.initState();
+    // Navigate back to phone auth WITH state in query parameters
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        final globalState = PhoneAuthState.instance;
+
+        if (globalState.otpSent && globalState.phoneNumber != null) {
+          debugPrint('🔗 Navigating to phone auth WITH state parameters');
+          // Build URL with query parameters for state restoration
+          final uri = Uri(
+            path: '/auth/phone',
+            queryParameters: {
+              'phone': globalState.phoneNumber!,
+              'vid': globalState.verificationId ?? '',
+              'otp': 'true',
+            },
+          );
+
+          context.go(uri.toString());
+
+          // Clear global state after navigation
+          Future.delayed(const Duration(milliseconds: 100), () {
+            PhoneAuthState.instance.clear();
+          });
+        } else {
+          debugPrint('🔗 No state to restore, going to phone auth');
+          context.go(AppRoutes.authPhone);
+        }
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            CircularProgressIndicator(),
+            SizedBox(height: 24),
+            Text('Processing authentication...'),
           ],
         ),
       ),
